@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simulátor elektrického rozvaděče — CAD</title>
+  <link rel="stylesheet" href="css/styles.css">
+<!-- Visual in this file was generated with Microsoft Copilot. --></head>
+<body>
+  <!-- =====================================================================
+       1. ZOOMOVATELNÁ A POSOUVATELNÁ ČÁST POUZE S KOMPONENTAMI
+       ===================================================================== -->
+  <div id="viewport">
+    <div id="scene">
+      <div id="enclosure-assembly">
+        <div class="dim-caption font-mono-tech">600 × 400 × 210 mm • IP54 • ČSN EN 61439</div>
+
+        <div id="cabinet-front" onclick="selectCabinetComponent(event)" ondblclick="openCabinetProperties(event)" title="Kliknutím otevřete vlastnosti rozvaděče">
+          <div style="text-align:center;font-weight:bold;color:#263447;letter-spacing:2px">ROZVADĚČ · ČELNÍ POHLED</div>
+          <div id="cabinet-front-controls" class="cabinet-front-grid"></div>
+          <div style="position:absolute;right:18px;top:48%;background:#d1d5db;border:2px solid #475569;width:18px;height:38px;border-radius:5px"></div>
+        </div>
+        <div id="external-actuators" aria-label="Aktuátory mimo rozvaděč"></div>
+        <!-- Hlavní skříň rozvaděče -->
+        <div id="cabinet-box" class="enclosure-body" onclick="selectCabinetComponent(event)" ondblclick="openCabinetProperties(event)">
+          <div class="mounting-plate">
+            <div id="duct-top" class="wire-duct">
+              <span class="font-mono-tech" style="font-size:8px;color:rgba(226,232,240,0.52);letter-spacing:0.08em;">ŽLAB HORNÍ 40×60</span>
+              <span class="font-mono-tech" style="font-size:8px;color:rgba(226,232,240,0.42);">L1 • L2 • L3 • N • PE</span>
+            </div>
+
+            <div class="mid-zone">
+              <div id="duct-left" class="wire-duct-vertical duct-left">
+                <span class="font-mono-tech" style="font-size:7px;color:rgba(226,232,240,0.48);writing-mode:vertical-rl;transform:rotate(180deg);">ŽLAB L</span>
+              </div>
+
+              <div id="rails-wrapper" class="rails-wrapper"></div>
+
+              <div id="duct-right" class="wire-duct-vertical duct-right">
+                <span class="font-mono-tech" style="font-size:7px;color:rgba(226,232,240,0.48);writing-mode:vertical-rl;">ŽLAB P</span>
+              </div>
+            </div>
+
+            <div id="duct-bottom" class="wire-duct">
+              <span class="font-mono-tech" style="font-size:8px;color:rgba(226,232,240,0.52);letter-spacing:0.08em;">ŽLAB DOLNÍ 40×60</span>
+              <span class="font-mono-tech" style="font-size:8px;color:rgba(226,232,240,0.42);">SVORKOVNICE / PŘÍVODY</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Průchodka kabelového svazku mezi skříní a dveřmi -->
+        <div id="door-hinge-sleeve" class="door-hinge-sleeve" style="visibility:hidden">
+          <span class="font-mono-tech" style="font-size:7px;color:#e2e8f0;letter-spacing:0.04em;">SVAZEK</span>
+        </div>
+
+        <!-- Dveře rozvaděče s montážní mřížkou -->
+        <div id="door-box" class="enclosure-door" onclick="openCabinetProperties(event)">
+          <div class="door-header">
+            <span class="font-mono-tech" style="font-size:9px;font-weight:700;color:#0f172a;letter-spacing:0.05em;">DVEŘE / PANEL</span>
+            <span class="font-mono-tech" style="font-size:8px;color:#1e293b;">Ø 22 mm</span>
+          </div>
+
+          <div id="duct-door" class="wire-duct-vertical duct-door">
+            <span class="font-mono-tech" style="font-size:7px;color:rgba(226,232,240,0.6);letter-spacing:0.06em;">DVEŘNÍ ŽLAB</span>
+          </div>
+
+          <div id="duct-door-vertical" class="wire-duct-vertical door-cable-vertical"></div>
+          <div id="door-elements-container" class="door-elements-grid"></div>
+          <div id="duct-door-bottom" class="wire-duct door-cable-horizontal door-cable-bottom"></div>
+
+          <div class="door-footer">
+            <span class="font-mono-tech" style="font-size:8px;color:rgba(15,23,42,0.8);">ZÁMEK ČTYŘHRAN</span>
+            <div class="door-lock-knob">
+              <div class="door-lock-diamond"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vodiče, lisovací dutinky a propojovací hřebínky -->
+        <svg id="pneumatic-hoses-svg" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:50"></svg>
+        <svg id="wires-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. FIXNÍ UI VRSTVA (STÁLE STEJNĚ VELKÁ A NA STEJNÉM MÍSTĚ BEZ OHLEDU NA ZOOM)
+       ===================================================================== -->
+  <div id="top-hud" class="fixed-ui">
+    <div class="hud-pill">
+      <span id="sim-dot" class="status-dot"></span>
+      <span id="hud-text" class="hud-status-text">Režim úprav • Připraveno k návrhu</span>
+    </div>
+
+    <div class="zoom-pill font-mono-tech">
+      <button type="button" onclick="zoomBy(-0.15)" class="zoom-btn" title="Oddálit">−</button>
+      <span id="zoom-label" style="min-width:42px;text-align:center;">100%</span>
+      <button type="button" onclick="zoomBy(0.15)" class="zoom-btn" title="Přiblížit">+</button>
+      <button type="button" onclick="resetView()" class="zoom-reset-btn" title="Vycentrovat">1:1</button>
+    </div>
+  </div>
+
+  <section id="wire-properties" class="hidden" style="position:fixed;right:22px;top:105px;z-index:1100;width:275px;padding:17px;background:#172334;border:1px solid #64748b;border-radius:12px;color:#f1f5f9;box-shadow:0 14px 38px #0009">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><strong>Vlastnosti vodiče</strong><button type="button" onclick="closeWireProperties()" style="color:white">✕</button></div>
+    <label style="display:block;margin-bottom:12px;font-size:12px">Číslo vodiče<input id="wire-number-input" class="ui-input" style="width:100%;margin-top:5px" maxlength="16" /></label>
+    <label style="display:block;margin-bottom:16px;font-size:12px">Barva vodiče<select id="wire-color-input" class="ui-input" style="width:100%;margin-top:5px"><option value="#ef4444">Červená</option><option value="#2563eb">Modrá</option><option value="#0f172a">Černá</option><option value="#a16207">Hnědá</option><option value="#94a3b8">Šedá</option><option value="PE">Zelenožlutá (PE)</option><option value="#f97316">Oranžová</option><option value="#eab308">Žlutá</option><option value="#ffffff">Bílá</option></select></label>
+    <button type="button" onclick="saveWireProperties()" style="background:#0d9488;padding:9px;border-radius:6px;width:100%;margin-bottom:8px">Uložit změny</button>
+    <button type="button" onclick="addWireRoutePoint()" style="background:#176b91;padding:9px;border-radius:6px;width:100%;margin-bottom:8px">Přidat bod trasy vodiče</button>
+    <button type="button" onclick="resetWireRoute()" style="background:#36495d;padding:9px;border-radius:6px;width:100%;margin-bottom:8px">Automatická trasa</button>
+    <button type="button" onclick="deleteWireFromProperties()" style="background:#991b1b;padding:9px;border-radius:6px;width:100%">Odstranit vodič</button>
+  </section>
+  <section id="cable-properties" class="hidden" style="position:fixed;right:22px;top:105px;z-index:1101;width:275px;padding:17px;background:#172334;border:1px solid #64748b;border-radius:12px;color:#f1f5f9;box-shadow:0 14px 38px #0009">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><strong>Vlastnosti kabelu</strong><button type="button" onclick="closeCableProperties()" style="color:white">✕</button></div>
+    <label style="display:block;margin-bottom:12px;font-size:12px">Označení kabelu<input id="cable-name-input" class="ui-input" maxlength="20" style="width:100%;margin-top:5px"></label>
+    <label style="display:block;margin-bottom:16px;font-size:12px">Barva pláště<input id="cable-color-input" type="color" value="#303b4a" style="width:100%;height:35px;margin-top:5px"></label>
+    <button type="button" onclick="saveCableProperties()" style="background:#0d9488;padding:9px;border-radius:6px;width:100%;margin-bottom:8px">Uložit změny</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px">
+      <button type="button" class="mini-btn" onclick="addCablePoint()">＋ Bod trasy</button>
+      <button type="button" class="mini-btn" onclick="removeCablePoint()">− Poslední bod</button>
+      <button type="button" class="mini-btn" onclick="resetCablePoints()" style="grid-column:1/-1">↺ Automatické vedení</button>
+    </div>
+    <div style="font-size:11px;color:#a7d8ed;margin-bottom:12px">Vyber kabel. Modré body přetahuj myší. Dvojklikem na plášť přidáš bod, pravým kliknutím na bod jej odstraníš.</div>
+    <button type="button" onclick="removeCableSheath()" style="background:#991b1b;padding:9px;border-radius:6px;width:100%">Odstranit kabel (zachovat vodiče)</button>
+  </section>
+  <!-- Plovoucí lišta barev vodičů -->
+  <div id="wire-color-bar" class="hidden">
+    <span style="font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;">Vodič:</span>
+    <button type="button" data-color="#b45309" onclick="setWireColor('#b45309')" class="color-swatch selected" style="background:#b45309;" title="Hnědá (L1 / +24V)"></button>
+    <button type="button" data-color="#1e293b" onclick="setWireColor('#1e293b')" class="color-swatch" style="background:#1e293b;" title="Černá (L2)"></button>
+    <button type="button" data-color="#64748b" onclick="setWireColor('#64748b')" class="color-swatch" style="background:#64748b;" title="Šedá (L3)"></button>
+    <button type="button" data-color="#2563eb" onclick="setWireColor('#2563eb')" class="color-swatch" style="background:#2563eb;" title="Modrá (N / -24V)"></button>
+    <button type="button" data-color="PE" onclick="setWireColor('PE')" class="color-swatch" style="background:linear-gradient(135deg,#16a34a 50%,#facc15 50%);" title="Žlutozelená (PE)"></button>
+    <button type="button" data-color="#dc2626" onclick="setWireColor('#dc2626')" class="color-swatch" style="background:#dc2626;" title="Červená (Ovládání / +24V)"></button>
+    <button type="button" data-color="#7c3aed" onclick="setWireColor('#7c3aed')" class="color-swatch" style="background:#7c3aed;" title="Fialová (Signál)"></button>
+    <span id="wire-hint" class="font-mono-tech" style="font-size:11px;color:#7dd3fc;white-space:nowrap;margin-left:4px;">Klikněte na 1. svorku</span>
+    <button type="button" onclick="cancelActiveWire()" class="mini-btn" style="white-space:nowrap;">Zrušit spoj</button>
+    <button type="button" onclick="toggleWireMode(false)" class="danger-btn" style="white-space:nowrap;">Ukončit (W)</button>
+  </div>
+
+  <!-- Plovoucí lišta nástroje Hřebínek -->
+  <div id="comb-helper-bar" class="hidden">
+    <span style="width:9px;height:9px;border-radius:9999px;background:#fbbf24;flex-shrink:0;"></span>
+    <span id="comb-hint" style="font-size:12px;font-weight:500;color:#fef3c7;">Klikněte na 1. řadovou svorku a poté na poslední svorku v řadě</span>
+    <button type="button" id="btn-cancel-comb" onclick="cancelActiveComb()" class="mini-btn hidden">Zrušit výběr</button>
+    <button type="button" onclick="toggleCombTool(false)" class="mini-btn" style="border-color:rgba(251,191,36,0.5);color:#fde68a;">Hotovo</button>
+  </div>
+
+  <section id="cabinet-properties" class="hidden" style="position:fixed;right:20px;top:95px;z-index:999;background:#172334;border:1px solid #64748b;border-radius:12px;padding:17px;width:260px;color:#f1f5f9;box-shadow:0 12px 35px #0009;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px"><strong>Vlastnosti rozvaděče</strong><button type="button" class="mini-btn" onclick="document.getElementById('cabinet-properties').classList.add('hidden')">✕</button></div>
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:17px;cursor:pointer"><input id="cabinet-cover-checkbox" type="checkbox" onchange="setDuctCovers(this.checked)"> Zakrýt žlaby</label>
+    <label style="display:block;margin-bottom:12px">Šířka rozvaděče (px)<input id="cabinet-width-input" type="number" min="450" max="1400" step="10" value="900" onchange="setCabinetWidth(this.value)" style="width:100%;padding:7px;margin-top:5px;color:#fff;background:#0f172a;border:1px solid #64748b;border-radius:6px"></label>
+    <button type="button" id="cabinet-open-button" class="mini-btn" style="width:100%;padding:10px" onclick="toggleCabinetClosed()">Zavřít rozvaděč</button>
+  </section>
+  <!-- Fixní okno vlastností komponenty (Inspektor) -->
+  <section id="inspector-panel" class="hidden" aria-label="Vlastnosti komponenty">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--border-subtle);">
+      <div>
+        <div id="insp-title" style="font-size:13px;font-weight:700;color:#ffffff;">Komponenta</div>
+        <div id="insp-subtitle" class="font-mono-tech" style="font-size:10px;color:var(--text-muted);margin-top:2px;">DIN • 18 mm</div>
+      </div>
+      <button type="button" onclick="deselectComponent()" class="mini-btn" aria-label="Zavřít vlastnosti">✕</button>
+    </div>
+
+    <div id="insp-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:6px;">
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" onclick="moveSelectedComponent(-1)" class="mini-btn" title="Posunout vlevo">◀</button>
+        <button type="button" onclick="moveSelectedComponent(1)" class="mini-btn" title="Posunout vpravo">▶</button>
+        <button type="button" onclick="cycleSelectedRail()" id="btn-cycle-rail" class="mini-btn" title="Změnit DIN lištu">Lišta</button>
+      </div>
+      <button type="button" onclick="deleteSelectedComponent()" class="danger-btn">Odstranit</button>
+    </div>
+  </section>
+
+  <!-- Fixní panel virtuálního multimetru -->
+  <section id="multimeter-panel" class="hidden" aria-label="Multimetr">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:12px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.04em;">Multimetr DMM</span>
+        <span class="font-mono-tech" style="font-size:10px;padding:1px 6px;border-radius:6px;background:var(--bg-surface);color:#cbd5e1;">V~ / V=</span>
+      </div>
+      <button type="button" onclick="toggleMultimeter(false)" class="mini-btn">✕</button>
+    </div>
+
+    <div class="dmm-lcd font-mono-tech">
+      <div id="dmm-reading" class="dmm-val">0.0 V</div>
+      <div id="dmm-sub" class="dmm-meta">
+        <span>ČERVENÁ: —</span>
+        <span>ČERNÁ: —</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button type="button" id="probe-btn-red" onclick="selectProbe('red')" class="mini-btn" style="flex:1;background:rgba(220,38,38,0.28);border-color:#f87171;color:#fee2e2;">
+        Hrot + (Červený)
+      </button>
+      <button type="button" id="probe-btn-black" onclick="selectProbe('black')" class="mini-btn" style="flex:1;">
+        Hrot − (Černý)
+      </button>
+    </div>
+
+    <p style="margin:0;font-size:10px;color:var(--text-muted);line-height:1.35;">
+      Kliknutím na svorky v rozvaděči přiložíte zvolený hrot. Při spuštěné simulaci měří rozdíl potenciálů mezi hroty.
+    </p>
+  </section>
+
+  <!-- Vysouvací levá knihovna komponent -->
+  <aside id="library-drawer" aria-label="Knihovna komponent">
+    <div class="lib-search-wrap">
+      <input
+        id="library-search"
+        type="text"
+        oninput="renderLibrary()"
+        placeholder="Hledat prvek, svorku, jistič..."
+        class="lib-search-input"
+      />
+      <button type="button" onclick="toggleLibrary(false)" class="mini-btn">✕</button>
+    </div>
+    <div id="library-categories" class="lib-scroll"></div>
+  </aside>
+
+<div id="preset-gallery" class="hidden" role="dialog" aria-modal="true" aria-labelledby="preset-gallery-title" style="position:fixed;inset:0;z-index:99999;background:#0b1220b8;display:none;align-items:center;justify-content:center;padding:16px">
+<div style="background:#f8fafc;color:#0f172a;width:min(760px,100%);max-height:85vh;overflow:auto;border-radius:14px;padding:22px;box-shadow:0 20px 60px #0007">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:15px"><h2 id="preset-gallery-title" style="margin:0;font-size:22px">Vzorová zapojení</h2><button type="button" onclick="closePresetGallery()" aria-label="Zavřít" style="font-size:22px;padding:4px 12px">×</button></div>
+<p>Vyber vzorový projekt. Načtení nahradí aktuální zapojení.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+<button type="button" onclick="selectPresetGallery('original')" style="text-align:left;padding:18px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#0f172a;cursor:pointer"><strong>⚡ Původní vzorové zapojení</strong><p>Kompletní ukázkový projekt simulátoru.</p><b>Načíst projekt →</b></button>
+<button type="button" onclick="selectPresetGallery('wiring')" style="text-align:left;padding:18px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#0f172a;cursor:pointer"><strong>🔧 Pneumatický píst s indikací stavu</strong><p>Ukázkový projekt pneumatického pístu s indikací stavu.</p><b>Načíst projekt →</b></button>
+</div><div style="margin-top:18px;text-align:right"><button type="button" onclick="closePresetGallery()">Zrušit</button></div></div></div>
+<div id="saved-projects-modal" role="dialog" aria-modal="true" aria-labelledby="saved-projects-title" style="display:none;position:fixed;inset:0;z-index:100001;background:#0b1220bb;align-items:center;justify-content:center;padding:16px">
+ <div style="width:min(850px,100%);max-height:88vh;overflow:auto;border-radius:14px;background:#f8fafc;color:#0f172a;padding:22px;box-shadow:0 20px 60px #0008">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="saved-projects-title" style="margin:0">Uložené projekty</h2><button type="button" onclick="closeSavedProjects()" aria-label="Zavřít">✕</button></div>
+  <p style="font-size:13px">Projekty jsou uloženy v tomto prohlížeči. Pro zálohu použij export.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+   <button type="button" onclick="saveCurrentProject()">＋ Uložit aktuální projekt</button>
+   <button type="button" onclick="exportSavedProjects()">⬇ Zálohovat všechny (JSON)</button>
+   <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #64748b;border-radius:5px;cursor:pointer">⬆ Obnovit ze zálohy <input type="file" accept=".json,application/json" onchange="importSavedProjects(event)" style="display:none"></label>
+  </div>
+  <div id="saved-projects-status" role="status" aria-live="polite" style="font-size:13px;color:#334155;margin:8px 0"></div>
+  <div id="saved-projects-list" style="display:grid;gap:10px"></div>
+  <div style="text-align:right;margin-top:15px"><button type="button" onclick="closeSavedProjects()">Zavřít</button></div>
+ </div>
+</div>
+  <!-- Menu Více možností -->
+  <div id="more-menu" class="hidden">
+    <button type="button" onclick="openPresetGallery(); toggleMoreMenu(false)" class="menu-action">
+      <span>⚡</span>
+      <span>Načíst vzorové zapojení</span>
+    </button>
+    <button type="button" onclick="openSavedProjects(); toggleMoreMenu(false)" class="menu-action"><span>📁</span><span>Uložené projekty</span></button>
+    <button type="button" onclick="addDinRail(); toggleMoreMenu(false)" class="menu-action">
+      <span>➕</span>
+      <span>Přidat další DIN lištu</span>
+    </button>
+    <button type="button" onclick="exportProjectJson(); toggleMoreMenu(false)" class="menu-action">
+      <span>💾</span>
+      <span>Exportovat projekt (JSON)</span>
+    </button>
+    <label class="menu-action">
+      <span>📂</span>
+      <span>Importovat projekt (JSON)</span>
+      <input type="file" accept=".json,application/json" onchange="importProjectJson(event)" style="display:none;" />
+    </label>
+    <div class="menu-sep"></div>
+    <button type="button" onclick="clearAllProject(); toggleMoreMenu(false)" class="menu-action" style="color:#fda4af;">
+      <span>🗑️</span>
+      <span>Vymazat vše</span>
+    </button>
+  </div>
+
+  <!-- Fixní dolní nástrojová lišta -->
+  <nav id="bottom-toolbar" aria-label="Hlavní nástrojová lišta">
+    <button type="button" id="btn-library" onclick="toggleLibrary()" class="tool-btn" title="Knihovna komponent">
+      <span style="font-size:18px;font-weight:700;line-height:1;color:#38bdf8;">+</span>
+      <span class="tool-label">Prvky</span>
+    </button>
+
+    <button type="button" id="btn-sim" onclick="toggleSimulation()" class="tool-btn" style="color:#34d399;" title="Spustit / zastavit simulaci">
+      <span id="btn-sim-icon" style="font-size:13px;line-height:1;">▶</span>
+      <span id="btn-sim-label" class="tool-label" style="color:#34d399;">Simulace</span>
+    </button>
+
+    <button type="button" id="btn-dmm" onclick="toggleMultimeter()" class="tool-btn" title="Virtuální multimetr">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <rect x="4" y="3" width="16" height="18" rx="2.5" />
+        <rect x="7" y="6" width="10" height="5" rx="1" />
+        <circle cx="9.5" cy="15.5" r="1.2" />
+        <circle cx="14.5" cy="15.5" r="1.2" />
+      </svg>
+      <span class="tool-label">Měřák</span>
+    </button>
+
+    <button type="button" id="btn-lock" onclick="toggleLockLayout()" class="tool-btn" title="Zamknout / odemknout rozložení">
+      <span id="btn-lock-icon" style="font-size:13px;line-height:1;">🔓</span>
+      <span id="btn-lock-label" class="tool-label">Zámek</span>
+    </button>
+
+    <button type="button" id="btn-more" onclick="toggleMoreMenu()" class="tool-btn" title="Více možností">
+      <span style="font-size:15px;font-weight:700;line-height:1;">⋮</span>
+      <span class="tool-label">Více</span>
+    </button>
+
+    <div class="history-group">
+      <button type="button" id="btn-undo" onclick="undo()" disabled class="tool-btn history-btn" title="Zpět (Ctrl+Z)">
+        <span style="font-size:14px;font-weight:700;line-height:1;">↶</span>
+        <span class="tool-label" style="color:#7dd3fc;">Zpět</span>
+      </button>
+      <button type="button" id="btn-redo" onclick="redo()" disabled class="tool-btn history-btn" title="Dopředu (Ctrl+Y)">
+        <span style="font-size:14px;font-weight:700;line-height:1;">↷</span>
+        <span class="tool-label" style="color:#7dd3fc;">Dopředu</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="js/app.js"></script>
+<div id="plc-tag-table" style="display:none;position:fixed;inset:7%;z-index:100001;background:#162335;color:#f8fafc;border:2px solid #0d9488;border-radius:12px;padding:20px;overflow:auto;font:14px Arial">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>PLC Tag Table</h2><button type="button" onclick="plcCloseTagTable()">Zavřít</button></div>
+  <p>Globální signály BOOL: I = vstup, Q = výstup, M = paměť.</p>
+  <button type="button" onclick="plcAddTag()">+ Nový signál</button>
+  <table style="width:100%;margin-top:12px;text-align:left;border-spacing:6px"><thead><tr><th>Název</th><th>Adresa</th><th>Typ</th><th></th></tr></thead><tbody id="plc-tag-rows"></tbody></table>
+</div>
+<style>
+#plc-fbd-screen:not([style*="display: none"]):not([style*="display:none"]) { display:flex !important; }
+#plc-fbd-screen .plc-fixed-header {flex:none;position:relative;z-index:2;background:#111827;}
+#plc-fbd-screen .plc-network-scroll {flex:1;min-height:0;overflow:auto;}
+</style>
+<div id="plc-simulation-window" style="display:none;position:fixed;inset:7%;z-index:100002;background:#162335;color:#f8fafc;border:2px solid #0d9488;border-radius:12px;padding:20px;overflow:auto;font:14px Arial,sans-serif">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>PLC · Vyhodnocení cyklu</h2><button type="button" onclick="plcCloseSimulation()">Zavřít</button></div>
+<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><button type="button" onclick="plcRunFbd()">▶ Vyhodnotit cyklus</button><span id="plc-simulation-status"></span></div>
+<h3>Stavy vstupů a výstupů</h3><div id="plc-fbd-tags"></div>
+</div>
+<div id="plc-fbd-screen" style="display:none;position:fixed;inset:12px;z-index:99999;background:#111827;color:#e5e7eb;border:2px solid #0d9488;border-radius:12px;padding:18px;overflow:hidden;flex-direction:column;font:14px Arial,sans-serif">
+<div class="plc-fixed-header"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2>PLC PROGRAM · FBD</h2><button type="button" onclick="closePlcProgram()" style="background:#b91c1c;color:white;padding:10px;border-radius:7px">Zavřít a uložit</button></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div class="plc-quick-library" aria-label="Knihovna FBD bloků" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="font-size:12px;color:#cbd5e1;margin-right:5px">Bloky:</span><button type="button" class="plc-quick-block" onclick="plcAddBlock('AND')" title="Vložit AND do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">AND</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('OR')" title="Vložit OR do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">OR</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('NOT')" title="Zapnout nebo vypnout negaci vybraného spoje" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">NOT</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('RS')" title="Vložit RS do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">RS</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('TON')" title="Vložit TON do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">TON</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('TOF')" title="Vložit TOF do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">TOF</button><button type="button" class="plc-quick-block" onclick="plcAddBlock('=')" title="Vložit = do vybraného Networku" style="min-width:52px;padding:8px 10px;background:#334155;color:#f8fafc;border:1px solid #64748b;border-radius:4px;font-weight:bold;cursor:pointer">= (Assign)</button></div><button onclick="plcOpenTagTable()" type="button">▤ Tag Table</button><button onclick="plcOpenSimulation()" type="button">▶ Vyhodnotit cyklus</button><span id="plc-fbd-status" aria-live="polite"></span></div>
+</div><div class="plc-network-scroll" style="flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;"><div style="display:grid;grid-template-columns:minmax(500px,1fr);gap:14px;align-items:start">
+
+<section><h3>FBD síť</h3><p>Přetáhni blok za záhlaví. Klikni na zelený výstupní bod a pak na vstupní bod jiného bloku. Kliknutím vyber blok nebo spoj a klávesou Delete jej smaž. Vstupy nastav pomocí signálů z Tag Table, výstupy propoj spoji. Blok vlož kliknutím na tlačítko v horní knihovně do označeného Networku. NOT přepíná negaci označeného spoje.</p><div id="plc-network-stack"></div><div style="margin:10px 0"><button type="button" onclick="plcAddNetwork()">+ Přidat Network</button></div></section>
+</div></div></div><!-- Visual in this file was generated with Microsoft Copilot. -->
+</body>
+</html>
